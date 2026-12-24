@@ -108,11 +108,18 @@ public class SettlementRequest {
     @NotNull
     private Boolean creditorIsPrivatePerson;
 
-    /** Originating bank BIC (sender); a BIC is 8 or 11 characters. */
+    /**
+     * Originating bank BIC (sender); a BIC is 8 or 11 characters. Accepted
+     * and never read: no decision depends on it and it is not written to
+     * the audit log.
+     */
     @Size(max = 11)
     private String debtorBic;
 
-    /** Receiving bank BIC; a BIC is 8 or 11 characters. */
+    /**
+     * Receiving bank BIC; a BIC is 8 or 11 characters. Accepted and never
+     * read, as {@link #debtorBic}.
+     */
     @Size(max = 11)
     private String creditorBic;
 }

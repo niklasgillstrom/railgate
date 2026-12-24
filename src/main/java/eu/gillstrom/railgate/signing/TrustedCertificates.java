@@ -1,5 +1,7 @@
 package eu.gillstrom.railgate.signing;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
@@ -12,6 +14,7 @@ import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HexFormat;
@@ -45,6 +48,8 @@ import java.util.Set;
  * withdrawn.</p>
  */
 public final class TrustedCertificates {
+
+    private static final Logger log = LoggerFactory.getLogger(TrustedCertificates.class);
 
     private static final TrustedCertificates NONE = new TrustedCertificates(Map.of());
 
@@ -95,6 +100,11 @@ public final class TrustedCertificates {
             }
             if (map.isEmpty()) {
                 throw new IllegalStateException(property + " (" + trimmed + ") holds no X.509 certificate");
+            }
+            // Reported, never refused: a pinned certificate is trusted by its fingerprint (1.9.0).
+            Instant now = Instant.now();
+            for (X509Certificate certificate : map.values()) {
+                PinnedCertificateValidity.warning(certificate, property, now).ifPresent(log::warn);
             }
             return new TrustedCertificates(map);
         } catch (IOException | CertificateException e) {

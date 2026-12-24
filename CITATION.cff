@@ -44,11 +44,13 @@ abstract: >-
   settlement does not count as settled after a restart, and a request that
   does not accept JSON is answered before it is evaluated; PIT kills every
   mutant of the 1.8.0 code as well.
+  Version 1.9.0 moves to the dependency versions current in December 2026;
+  the production code is unchanged.
   Data-minimised by design: only digest, signature, and
   certificate identifiers traverse the supervisory chain — no transaction
   payload content is exposed to the supervisor.
-version: "1.8.0"
-date-released: "2026-11-10"
+version: "1.9.0"
+date-released: "2026-12-24"
 license: MIT
 repository-code: "https://github.com/niklasgillstrom/railgate"
 authors:

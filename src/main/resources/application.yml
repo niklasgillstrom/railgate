@@ -42,6 +42,14 @@ railgate:
     # Maximum request body, enforced by RequestSizeLimitFilter. A settlement
     # request is well under 1 KB.
     max-http-request-size: 16KB
+    # Requests per caller, enforced by CallerRateLimitFilter before anything
+    # else runs: at most `capacity` in `period-seconds`, then 429 with
+    # Retry-After. The caller is the client certificate of the TLS connection
+    # when there is one, otherwise the address the connection comes from.
+    rate:
+      capacity: ${RAILGATE_RATE_LIMIT_CAPACITY:6000}
+      period-seconds: ${RAILGATE_RATE_LIMIT_PERIOD_SECONDS:60}
+      max-tracked-callers: ${RAILGATE_RATE_LIMIT_MAX_TRACKED_CALLERS:10000}
 
   server:
     # Escape hatch for a local development run without TLS on railgate's own

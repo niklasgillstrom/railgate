@@ -2,6 +2,42 @@
 
 This file starts at 1.4.0. Earlier releases are documented in the git history, in `PEER_REVIEW_GUIDE.md` and in `CROSS_REFERENCE.md`.
 
+## 1.9.0 (2026-12-24)
+
+The dependencies are the latest releases of 2026-12-22, and a review of all production code, on 2026-12-22 to 2026-12-24, led to the two corrections below. The request, the verdict form (`sv1`), the operator interface (`op1`) and the audit log are unchanged. railgate 1.9.0 runs with gatekeeper 1.9.0. **A limit is new:** 6,000 requests per caller a minute unless set otherwise.
+
+### Security
+
+- **There was no limit on requests.** Each precheck costs a call to the payment network and one to the gatekeeper, and a wrong password cost a caller nothing, so the password could be guessed at whatever rate the network allowed. `CallerRateLimitFilter` answers a caller's requests beyond `railgate.limits.rate.capacity` (6000) in `railgate.limits.rate.period-seconds` (60) with 429 and `Retry-After`. It runs before the login is checked, so wrong passwords are counted too. The caller is the client certificate of the TLS connection when there is one, otherwise the address the connection comes from; no request header is read for it. At most 10,000 callers are followed, and callers beyond that share one budget.
+
+### Changed
+
+- **The dates of the pinned certificates are reported.** The certificates in `railgate.gatekeeper.trusted-keys` and `railgate.payment-network.trusted-keys` are trusted by their fingerprint, and their validity periods are not looked at when a verdict or an operator answer is checked. One that has expired, is not yet valid or has 30 days or less left is now logged at WARN when the file is loaded, and trusted as before.
+
+### Documentation
+
+- **Two of the seven request fields are never read.** `PEER_REVIEW_GUIDE.md` said that railgate needs the seven fields of `SettlementRequest`. It reads five; `debtorBic` and `creditorBic` are accepted and never read, and no decision or audit entry depends on them. The guide and the field comments now say so.
+
+### API
+
+- New answer: 429 with `Retry-After` and `{"error": "rate_limit_exceeded", …}`.
+- New settings: `railgate.limits.rate.capacity`, `.period-seconds` and `.max-tracked-callers` (`RAILGATE_RATE_LIMIT_CAPACITY`, `RAILGATE_RATE_LIMIT_PERIOD_SECONDS`, `RAILGATE_RATE_LIMIT_MAX_TRACKED_CALLERS`).
+- New `security.CallerRateLimiter`, `security.CallerRateLimitFilter`, `signing.PinnedCertificateValidity`.
+
+### Dependencies
+
+- Spring Boot parent 4.1.2 → 4.2.1, with Spring Framework 7.1.1, Spring Security 7.2.1 and Tomcat 11.0.30.
+- Jackson 3.2.4 → 3.3.1 and 2.22.4 → 2.23.1. Spring Boot 4.2.1 manages 3.1.9 and 2.21.9, which CVE-2026-150521 affects; the overrides in `pom.xml` stay until the parent manages fixed versions. Of Jackson 2 only `jackson-annotations` is left on the class path, which Jackson 3 uses.
+- springdoc-openapi 3.2.0 → 3.3.1, `org.webjars:swagger-ui` 5.34.1 → 5.36.0. `application-dev.yml` names the new version.
+- dependency-check-maven 13.0.0 → 13.1.0, which reads the OSS Index token from the variable named in `ossIndexPasswordEnvironmentVariable`; until now the token was passed as a value and `mvn -X` printed it. PIT 1.30.2 → 1.31.1.
+
+### Tests
+
+- 296 tests in 35 classes (270 in 1.8.0), 0 failures. New: `CallerRateLimiterTest` (11), `CallerRateLimitFilterTest` (7), `RateLimitServedTest` (1), `PinnedCertificateValidityTest` (5) and `PinnedCertificateDatesAtLoadTest` (2).
+- Built and tested on the build machine on 2026-12-24 (JDK 27; `mvn -B clean verify -Powasp` in each repository, then `e2e/run.sh`): hsm 631, gatekeeper 1,249, railgate 296 tests, 0 failures, 0 skipped; e2e 18 tests, 0 failures, 7 skipped. OWASP Dependency-Check 13.1.0 reported no finding in any of the three with the suppressions in `.owasp-suppressions.xml`. The development container gave the same test results on OpenJDK 21 the same day. PIT 1.31.1, run on the build machine the same day over every class, detects every mutant: hsm 2,348, gatekeeper 3,456, railgate 564 (`CROSS_REFERENCE.md`, item 19).
+- **The two DOMPurify findings are suppressed.** CVE-2026-144292 (high) and CVE-2026-140391 (medium) concern DOMPurify 3.4.17 inside swagger-ui 5.36.0, the latest release. Both concern the option `SAFE_FOR_TEMPLATES`, which swagger-ui does not set, and the files are served in the `dev` profile only. The entry in `.owasp-suppressions.xml` is pinned to 3.4.17. The scan of 2026-12-22 with this entry reports no finding; see `CROSS_REFERENCE.md`, item 19.
+- **The two Spring Security suppressions now cover 7.2.1.** CVE-2026-47838 and CVE-2026-47842 were suppressed for 7.1.2 on 2026-10-31. For 7.2.1 the ground is that the two classes are not used, neither here nor by any library in the built jar outside Spring Security itself. Spring's advisories list no 7.2.x version as affected, but the classes are deprecated rather than changed, and `AesBytesEncryptor` still uses an all-zero IV by default. Both entries stay pinned to one version.
+
 ## 1.8.0 (2026-11-10)
 
 ### Security

@@ -345,7 +345,7 @@ valid data, the transaction does not settle.
 mvn -B clean verify                          # build + tests
 NVD_API_KEY=... mvn -B -Powasp verify   # OWASP Dependency-Check scan
 mvn spring-boot:run -Dspring-boot.run.profiles=dev   # local run without TLS, port 8082
-java -jar target/railgate-1.8.0.jar          # deployed: needs server.ssl (see below)
+java -jar target/railgate-1.9.0.jar          # deployed: needs server.ssl (see below)
 ```
 
 railgate does not start without TLS on its own listener
@@ -356,6 +356,16 @@ The `dev` profile sets `railgate.server.allow-insecure-http=true` for a
 local run; never set it in a deployed configuration. Request bodies are
 capped at `railgate.limits.max-http-request-size` (default 16 KB,
 `RequestSizeLimitFilter`); a settlement request is well under 1 KB.
+
+Requests are limited per caller *(1.9.0)*: at most
+`railgate.limits.rate.capacity` (default 6000) in
+`railgate.limits.rate.period-seconds` (default 60), then 429 with
+`Retry-After` (`CallerRateLimitFilter`). The limit is applied before the
+login is checked, so wrong passwords are counted as well. The caller is
+the client certificate of the TLS connection when there is one, otherwise
+the address the connection comes from; no request header is read for it,
+so behind a proxy that ends TLS every caller shares the proxy's address
+and one budget. Until 1.8.0 there was no limit.
 
 Configuration via `application.yml`:
 
@@ -374,7 +384,7 @@ Configuration via `application.yml`:
 | `railgate.gatekeeper.connect-timeout`       | `PT2S`                   | TCP connect timeout for gatekeeper calls (ISO-8601 duration); must be positive. |
 | `railgate.gatekeeper.read-timeout`          | `PT5S`                   | Time allowed for the gatekeeper's whole answer, from the request to its last byte (ISO-8601 duration); must be positive. Exceeding either yields `NETWORK_ERROR` and a deny, as do an answer over 65 536 bytes and any status other than 2xx. Until 1.7.0 this timeout bounded each read, not the answer, and zero meant no timeout. |
 | `railgate.gatekeeper.ssl-bundle`            | *(empty)*                | Name of a Spring Boot SSL bundle (`spring.ssl.bundle.*`) whose trust and key material is used for the gatekeeper connection. Empty means the JVM default SSL context. An unknown name fails start-up. |
-| `railgate.gatekeeper.trusted-keys`          | *(empty)*                | *(1.7.0)* PEM file with the gatekeeper's verdict-signing certificate(s) — the certificate `GET /v1/gatekeeper/keys` publishes. Set but unreadable or without a certificate stops start-up; empty with a signature required starts with a WARN and denies every settlement that reaches the gatekeeper. |
+| `railgate.gatekeeper.trusted-keys`          | *(empty)*                | *(1.7.0)* PEM file with the gatekeeper's verdict-signing certificate(s) — the certificate `GET /v1/gatekeeper/keys` publishes. Set but unreadable or without a certificate stops start-up; empty with a signature required starts with a WARN and denies every settlement that reaches the gatekeeper. The certificates are trusted by fingerprint, not by their dates: one that has expired, is not yet valid or has 30 days or less left is reported at WARN at start and trusted as before *(1.9.0)*; the same holds for `railgate.payment-network.trusted-keys`. |
 | `railgate.gatekeeper.require-signed-verdict` | `true` (`false` in `dev`) | *(1.7.0)* Require a signed gatekeeper verdict. `false` logs a WARN ("MUST NOT be deployed"). |
 | `railgate.gatekeeper.verdict-max-skew`      | `PT60S`                  | *(1.7.0)* Largest accepted distance between the verdict's `verifiedAt` and railgate's clock, either direction; zero allowed, negative stops start-up. |
 | `railgate.replay.path`                      | *(empty)*                | *(1.7.0)* Journal of allowed references and payout instruction ids. Empty: in memory only, lost on restart, with a WARN at start-up. The parent directory must exist. |

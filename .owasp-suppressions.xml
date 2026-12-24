@@ -12,23 +12,45 @@
     <suppress>
         <notes><![CDATA[
         CVE-2026-47838 (SubjectDnX509PrincipalExtractor, CN parsing). Reported by Sonatype OSS Index for
-        spring-security-web 7.1.2. Spring's advisory (https://spring.io/security/cve-2026-47838) lists
-        5.7.x-6.5.10 as affected; 7.0.x was addressed under CVE-2026-22747; no 7.1.x version is listed.
+        spring-security-web 7.2.1. Spring's advisory (https://spring.io/security/cve-2026-47838) lists
+        5.7.x-6.5.10 as affected; 7.0.x was addressed under CVE-2026-22747; no 7.1.x or 7.2.x version is
+        listed (checked 2026-12-22). The class is deprecated, not removed: it is still in 7.2.1 and is to be
+        replaced with SubjectX500PrincipalExtractor. The ground for this entry is that it is not used.
         railgate authenticates with HTTP Basic and has no X.509 authentication.
-        Decision 2026-10-31, reviewer Niklas Gillström. Re-review when spring-security-web changes version.
+        Decision 2026-10-31 for 7.1.2, extended to 7.2.1 on 2026-12-22 on the same grounds, reviewer
+        Niklas Gillström. Re-review when spring-security-web changes version.
         ]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.springframework\.security/spring-security-web@7\.1\.2$</packageUrl>
+        <packageUrl regex="true">^pkg:maven/org\.springframework\.security/spring-security-web@7\.2\.1$</packageUrl>
         <cve>CVE-2026-47838</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
         CVE-2026-47842 (AesBytesEncryptor, all-zero IV in CBC mode). Reported by Sonatype OSS Index for
-        spring-security-crypto 7.1.2. Spring's advisory (https://spring.io/security/cve-2026-47842) lists
-        7.1.0 as the only affected 7.1.x version and 7.1.1 as fixed. No code in this repository uses
-        AesBytesEncryptor or Encryptors.
-        Decision 2026-10-31, reviewer Niklas Gillström. Re-review when spring-security-crypto changes version.
+        spring-security-crypto 7.2.1. Spring's advisory (https://spring.io/security/cve-2026-47842) lists
+        7.1.0 as the only affected 7.1.x version, 7.1.1 as fixed and no 7.2.x version (checked 2026-12-22). The
+        fix is new classes (AesCbcBytesEncryptor, AesGcmBytesEncryptor); AesBytesEncryptor is deprecated and
+        still uses the all-zero IV by default in 7.2.1 (tested 2026-12-22). The ground for this entry is
+        therefore that it is not used: no code in this repository uses AesBytesEncryptor or Encryptors, and
+        in the built jar only Spring Security's own Encryptors and RsaSecretEncryptor refer to them.
+        Decision 2026-10-31 for 7.1.2, extended to 7.2.1 on 2026-12-22 on the same grounds, reviewer
+        Niklas Gillström. Re-review when spring-security-crypto changes version.
         ]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.springframework\.security/spring-security-crypto@7\.1\.2$</packageUrl>
+        <packageUrl regex="true">^pkg:maven/org\.springframework\.security/spring-security-crypto@7\.2\.1$</packageUrl>
         <cve>CVE-2026-47842</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+        CVE-2026-144292 and CVE-2026-140391 (DOMPurify, bypass of the option SAFE_FOR_TEMPLATES). Reported by
+        RetireJS for DOMPurify 3.4.17 in swagger-ui-bundle.js and swagger-ui-es-bundle.js of swagger-ui 5.36.0,
+        the latest release, so there is no swagger-ui with a fixed DOMPurify to move to. Both concern the option
+        SAFE_FOR_TEMPLATES. swagger-ui calls DOMPurify.sanitize in one place and passes ADD_ATTR, FORBID_TAGS,
+        ALLOW_DATA_ATTR and FORBID_ATTR, not that option (read in the bundles 2026-12-22). In addition, railgate
+        serves the files in the dev profile only: outside it the swagger-ui and /webjars paths answer 404
+        (tested in the default profile, 2026-12-22).
+        Decision 2026-12-22, reviewer Niklas Gillström. Re-review when swagger-ui changes version.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:javascript/DOMPurify@3\.4\.17$</packageUrl>
+        <cve>CVE-2026-144292</cve>
+        <cve>CVE-2026-140391</cve>
     </suppress>
 </suppressions>
